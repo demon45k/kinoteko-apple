@@ -1,0 +1,6 @@
+build/
+dist/
+Kinoteko.xcodeproj/
+assets/iOSAssets.xcassets/
+assets/tvOSAssets.xcassets/
+.DS_Store

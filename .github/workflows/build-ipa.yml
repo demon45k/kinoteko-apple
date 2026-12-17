@@ -1,0 +1,44 @@
+name: Build Kinoteko iOS & tvOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_16*.app /Applications/Xcode.app 2>/dev/null | head -n 1)
+          echo "Using Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sL -o /tmp/xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip"
+          unzip -qo /tmp/xcodegen.zip -d /tmp/xcodegen_dl
+          mkdir -p "$HOME/.local/share/xcodegen"
+          cp -R /tmp/xcodegen_dl/xcodegen/share/xcodegen/* "$HOME/.local/share/xcodegen/" 2>/dev/null || true
+          cp /tmp/xcodegen_dl/xcodegen/bin/xcodegen "$HOME/.local/bin/xcodegen"
+          chmod +x "$HOME/.local/bin/xcodegen"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build Kinoteko-iOS.ipa and Kinoteko-tvOS.ipa
+        run: |
+          chmod +x build_ipa.sh
+          ./build_ipa.sh
+
+      - name: Upload iOS & tvOS IPA Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kinoteko-Apple-IPAs
+          path: dist/*.ipa
+          if-no-files-found: error
